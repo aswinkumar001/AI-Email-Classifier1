@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Email Classifier</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            margin: 0;
+            background: url('https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=1950&q=80') no-repeat center center fixed;
+            background-size: cover;
+        }
+        header {
+            background-color: #1a73e8;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-size: 26px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 30px auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 15px;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            margin-top: 5px;
+            font-size: 16px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+        button {
+            background-color: #1a73e8;
+            color: white;
+            padding: 12px;
+            margin-top: 20px;
+            border: none;
+            border-radius: 8px;
+            width: 100%;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #0c59cf;
+        }
+        .secondary {
+            background-color: #6c757d;
+        }
+        .secondary:hover {
+            background-color: #5a6268;
+        }
+        .danger {
+            background-color: #dc3545;
+        }
+        .danger:hover {
+            background-color: #c82333;
+        }
+        .result {
+            padding: 15px;
+            background-color: #e9f0ff;
+            border-left: 5px solid #1a73e8;
+            border-radius: 8px;
+            font-size: 18px;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<header>📬 AI Email Classifier</header>
+
+<!-- Input Form -->
+<div id="emailForm" class="container">
+    <label for="subject">Subject</label>
+    <input type="text" id="subject" placeholder="Enter email subject" />
+
+    <label for="content">Content</label>
+    <textarea id="content" rows="6" placeholder="Enter email content here..."></textarea>
+
+    <button onclick="classifyEmail()">📌 Classify & Save</button>
+    <button class="secondary" onclick="startListening()">🎤 Speak Email Content</button>
+</div>
+
+<!-- Results Section -->
+<div id="emailResult" class="container hidden">
+    <div class="result">
+        <h2>📩 Email Details</h2>
+        <p><strong>Subject:</strong> <span id="resultSubject"></span></p>
+        <p><strong>Content:</strong> <span id="resultContent"></span></p>
+        <p><strong>Category:</strong> <span id="resultCategory"></span></p>
+        <p><strong>Urgency:</strong> <span id="resultUrgency"></span></p>
+    </div>
+
+    <button onclick="resetForm()">🔙 Classify Another Email</button>
+    <button class="secondary" onclick="showAllEmails()">📚 View All Saved Emails</button>
+    <button class="danger" onclick="deleteAllEmails()">🗑️ Delete All Emails</button>
+
+    <div id="allEmailsList" class="hidden" style="margin-top: 20px;"></div>
+</div>
+
+<script>
+    function classifyEmail() {
+        const subject = document.getElementById("subject").value.toLowerCase();
+        const content = document.getElementById("content").value.toLowerCase();
+        const text = subject + " " + content;
+
+        let category = "Personal";
+        let urgency = "Normal";
+
+        // Check for urgency-related keywords
+        if (/urgent|asap|immediately|deadline|important/.test(text)) {
+            urgency = "Urgent ⚠️";
+            category = "Priority 📌";
+        }
+        // Check for promotions-related keywords
+        else if (/sale|discount|deal|limited offer|buy now/.test(text)) {
+            category = "Promotions 🛍️";
+        }
+        // Check for spam-related keywords
+        else if (/lottery|win|free|click here|congratulations/.test(text)) {
+            category = "Spam 🚫";
+        }
+        // Check for education-related keywords
+        else if (/course|university|school|admission|study|degree/.test(text)) {
+            category = "Education 🎓";
+        }
+
+        // Save all emails
+        let emails = JSON.parse(localStorage.getItem('allEmails')) || [];
+        emails.push({ subject, content, category, urgency });
+        localStorage.setItem('allEmails', JSON.stringify(emails));
+
+        // Save current email
+        localStorage.setItem('emailData', JSON.stringify({ subject, content, category, urgency }));
+
+        showResult();
+    }
+
+    function showResult() {
+        const emailData = JSON.parse(localStorage.getItem('emailData'));
+
+        if (emailData) {
+            document.getElementById('resultSubject').textContent = emailData.subject;
+            document.getElementById('resultContent').textContent = emailData.content;
+            document.getElementById('resultCategory').textContent = emailData.category;
+            document.getElementById('resultUrgency').textContent = emailData.urgency;
+        }
+
+        document.getElementById("emailForm").classList.add("hidden");
+        document.getElementById("emailResult").classList.remove("hidden");
+    }
+
+    function resetForm() {
+        document.getElementById("subject").value = "";
+        document.getElementById("content").value = "";
+        document.getElementById("emailResult").classList.add("hidden");
+        document.getElementById("allEmailsList").classList.add("hidden");
+        document.getElementById("emailForm").classList.remove("hidden");
+    }
+
+    function startListening() {
+        const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+        recognition.lang = 'en-US';
+        recognition.start();
+
+        recognition.onresult = function(event) {
+            const speechResult = event.results[0][0].transcript;
+            document.getElementById("content").value += speechResult;
+        };
+
+        recognition.onerror = function(event) {
+            alert("Speech error: " + event.error);
+        };
+    }
+
+    function showAllEmails() {
+        const emails = JSON.parse(localStorage.getItem('allEmails')) || [];
+        const listContainer = document.getElementById('allEmailsList');
+
+        if (emails.length === 0) {
+            listContainer.innerHTML = "<p>No saved emails yet.</p>";
+        } else {
+            listContainer.innerHTML = emails.map((email, index) => `
+                <div style="padding: 15px; border-bottom: 1px solid #ddd;">
+                    <p><strong>#${index + 1}</strong></p>
+                    <p><strong>Subject:</strong> ${email.subject}</p>
+                    <p><strong>Content:</strong> ${email.content}</p>
+                    <p><strong>Category:</strong> ${email.category}</p>
+                    <p><strong>Urgency:</strong> ${email.urgency}</p>
+                </div>
+            `).join('');
+        }
+
+        listContainer.classList.remove("hidden");
+    }
+
+    function deleteAllEmails() {
+        if (confirm("Are you sure you want to delete all saved emails?")) {
+            localStorage.removeItem('allEmails');
+            document.getElementById('allEmailsList').innerHTML = "<p>All emails deleted.</p>";
+        }
+    }
+</script>
+
+</body>
+</html>
